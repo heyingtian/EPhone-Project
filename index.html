@@ -10240,6 +10240,12 @@ input, textarea, select {
                         </div>
                         <span class="small-widget-label">X</span>
                     </div>
+                    <div class="small-widget" onclick="openMySpace()">
+                        <div class="small-widget-icon-wrapper">
+                            <img class="small-widget-img" id="icon-img-my-space" src="https://i.postimg.cc/mD8z3XzB/IMG-7303.jpg" alt="我的空间">
+                        </div>
+                        <span class="small-widget-label">我的空间</span>
+                    </div>
                 </div>
 </div>
         </div>
@@ -10729,6 +10735,26 @@ input, textarea, select {
     </div>
 </div>
 <!-- ▲▲▲ 新增HTML结束 ▲▲▲ -->
+        <div id="my-space-screen" class="screen">
+            <div class="header">
+                <span class="back-btn" onclick="showScreen('home-screen')">‹</span>
+                <span id="my-space-title">文档</span>
+                <div class="header-actions">
+                    <span class="action-btn" id="my-space-search-btn" title="搜索">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </span>
+                </div>
+            </div>
+            
+            <div id="my-space-content" class="list-container">
+                </div>
+
+            <div id="my-space-bottom-nav" class="chat-list-bottom-nav">
+                <div class="nav-item" data-view="schedule"><span>日程</span></div>
+                <div class="nav-item active" data-view="documents"><span>文档</span></div>
+                <div class="nav-item" data-view="records"><span>记录</span></div>
+            </div>
+        </div>
 <div id="preset-editor-screen" class="screen">
     <div class="header">
         <span class="back-btn" onclick="showScreen('preset-screen')">‹</span>
@@ -11375,6 +11401,14 @@ input, textarea, select {
                         </svg>
                     </button>
                     <!-- ▲▲▲ 新增HTML结束 ▲▲▲ -->
+                    <button id="open-document-action-btn" class="chat-action-icon-btn action-button" title="文档">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                        </svg>
+                    </button>
                     <!-- ▼▼▼ 【全新】单聊专用的“拍一-拍”按钮 (Q弹图标版) ▼▼▼ -->
                     <button id="pat-btn" class="chat-action-icon-btn action-button" title="拍一-拍" style="display: none;">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -14296,8 +14330,8 @@ function showCustomAlert(title, message) {
                 // 2. 数据库结构定义
                 // ===================================================================
         
-        // ▼▼▼ 【请用这个 V30 版本】完整替换旧的 db.version(...) 代码块 ▼▼▼
-        db.version(39).stores({ 
+        // ▼▼▼ 【请用这个 V40 版本】完整替换旧的 db.version(...) 代码块 ▼▼▼
+        db.version(40).stores({ 
             doubanPosts: '++id, timestamp',
            chats: '&id, isGroup, groupId, isPinned, memos, diary, appUsageLog, lastIntelligentSummaryTimestamp',
            apiConfig: '&id, minimaxGroupId, minimaxApiKey',
@@ -14322,15 +14356,14 @@ function showCustomAlert(title, message) {
             appearancePresets: '++id, name, type',
             stickerCategories: '++id, name',
             customAvatarFrames: '++id, name',
-            presets: '&id, name, categoryId', // 新增：预设主表
-            presetCategories: '++id, name',
-    readingLibrary: '++id, title, lastOpened', // 新增：书籍库
-            // 【核心修改】为NPC表添加后台活动、冷却时间和最后行动时间戳字段
-            npcs: '++id, name, enableBackgroundActivity, actionCooldownMinutes, lastActionTimestamp'  
+            presets: '&id, name, categoryId',
+            readingLibrary: '++id, title, lastOpened',
+            npcs: '++id, name, enableBackgroundActivity, actionCooldownMinutes, lastActionTimestamp',
+            // 【【【核心新增：为"文档"和"我的空间"功能添加数据表】】】
+            mySpaceDocuments: '++id, title, content, categoryId, createdAt, updatedAt, createdBy',
+            documentCategories: '++id, name'
         }).upgrade(tx => {
-            // 这个升级函数会自动处理数据迁移
             return tx.table('worldBooks').toCollection().modify(book => {
-                // 确保 content 字段是数组
                 if (typeof book.content === 'string' && book.content.trim() !== '') {
                     book.content = [{
                         keys: [],
@@ -14340,8 +14373,6 @@ function showCustomAlert(title, message) {
                 } else if (!Array.isArray(book.content)) {
                     book.content = [];
                 }
-
-                // 【核心修改】为所有条目添加 enabled 属性，默认为 true
                 book.content.forEach(entry => {
                     if (typeof entry.enabled === 'undefined') {
                         entry.enabled = true;
@@ -47015,6 +47046,74 @@ document.getElementById('delete-selected-products-btn').addEventListener('click'
     <source src="https://phoebeboo.github.io/mewoooo/1-second-of-silence.mp3" type="audio/mpeg">
 </audio>
 <!-- ▲▲▲ 新增代码粘贴结束 ▲▲▲ -->
+    <div id="document-action-modal" class="modal">
+        <div id="custom-modal" style="width: 250px;">
+            <div class="custom-modal-footer">
+                <button id="doc-action-create">创建新文档</button>
+                <button id="doc-action-select">从我的空间选择</button>
+                <button id="doc-action-cancel" style="margin-top: 8px; border-radius: 8px; background-color: #f0f0f0;">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="document-creator-modal" class="modal">
+        <div class="modal-content" style="height: 80%;">
+            <div class="modal-header">
+                <span id="document-editor-title">创建新文档</span>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column;">
+                <div class="form-group">
+                    <label for="document-title-input">标题</label>
+                    <input type="text" id="document-title-input" placeholder="请输入文档标题...">
+                </div>
+                <div class="form-group" style="flex-grow: 1; display: flex; flex-direction: column;">
+                    <label for="document-content-textarea">内容</label>
+                    <textarea id="document-content-textarea" style="flex-grow: 1; resize: none;"></textarea>
+                </div>
+                <div class="form-group" style="flex-shrink: 0;">
+                    <label style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="document-sync-checkbox" checked> 同步到我的空间
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel" id="cancel-document-creator-btn">取消</button>
+                <button class="save" id="send-document-btn">发送</button>
+                <button class="form-button-secondary" id="save-only-document-btn" style="width: 45%; margin-top: 0;">仅保存到空间</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="document-selector-modal" class="modal">
+        <div class="modal-content" style="height: 80%;">
+            <div class="modal-header">
+                <span>从我的空间选择</span>
+            </div>
+            <div class="modal-body" style="padding: 0;">
+                <div id="document-list-controls" style="padding: 10px 15px; border-bottom: 1px solid var(--border-color);">
+                    <input type="search" id="document-search-input" placeholder="搜索文档标题或内容..." style="width: 100%;">
+                    </div>
+                <div id="document-selection-list" style="overflow-y: auto; flex-grow: 1;">
+                    </div>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel" id="cancel-document-selector-btn">取消</button>
+                <button class="save" id="send-selected-documents-btn" disabled>发送选中(0)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="document-viewer-screen" class="screen">
+        <div class="header">
+            <span class="back-btn" id="document-viewer-back-btn">‹</span>
+            <span id="document-viewer-title"></span>
+            <div class="header-actions">
+                <span class="action-btn" id="document-viewer-actions-btn">...</span>
+            </div>
+        </div>
+        <div id="document-viewer-content" class="list-container" style="padding: 20px; font-size: 16px; line-height: 1.8;">
+            </div>
+    </div>
 <audio id="tts-audio-player" style="display:none;"></audio>
 </body>
 </html>
